@@ -1,0 +1,303 @@
+<div class="app-container">
+  <header class="header">
+    <div class="header-content">
+      <div class="logo-section">
+        <div class="logo-icon">🛍️</div>
+        <div>
+          <h1 class="logo-title">ProductStore</h1>
+          <p class="logo-subtitle">Tu tienda de tecnología</p>
+        </div>
+      </div>
+      <div class="header-stats">
+        <div class="stat-card">
+          <span class="stat-number">{{ productos.length }}</span>
+          <span class="stat-label">Productos</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="content-wrapper">
+      
+      
+      <div class="action-bar">
+        <div class="search-section">
+          <h2 class="section-title">Catálogo de Productos</h2>
+          <p class="section-subtitle">Explora nuestra selección premium</p>
+        </div>
+        <button 
+          class="btn-add-product" 
+          (click)="toggleFormulario()"
+          [disabled]="cargando">
+          <span class="btn-icon">{{ mostrarFormulario ? '✕' : '+' }}</span>
+          <span class="btn-text">{{ mostrarFormulario ? 'Cancelar' : 'Nuevo Producto' }}</span>
+        </button>
+      </div>
+
+      
+      <div *ngIf="error" class="alert-error">
+        <span class="alert-icon">⚠️</span>
+        <span>{{ error }}</span>
+        <button class="alert-close" (click)="error = ''">✕</button>
+      </div>
+
+      
+      <div *ngIf="cargando" class="loading-overlay">
+        <div class="loading-spinner"></div>
+        <p class="loading-text">Cargando productos...</p>
+      </div>
+
+     
+      <div *ngIf="mostrarFormulario" class="modal-overlay" (click)="toggleFormulario()">
+        <div class="modal-content modal-large" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <h2 class="modal-title">Agregar Nuevo Producto</h2>
+            <button class="modal-close" (click)="toggleFormulario()">✕</button>
+          </div>
+          
+          <form (ngSubmit)="agregarProducto()" class="product-form">
+            <div class="form-row">
+              <div class="form-field">
+                <label class="form-label">
+                  <span class="label-text">Nombre del producto</span>
+                  <span class="label-required">*</span>
+                </label>
+                <input 
+                  type="text" 
+                  class="form-input"
+                  [(ngModel)]="nuevoProducto.nombre" 
+                  name="nombre"
+                  placeholder="Ej: MacBook Pro 14"
+                  required>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-field">
+                <label class="form-label">
+                  <span class="label-text">Precio</span>
+                  <span class="label-required">*</span>
+                </label>
+                <div class="input-with-icon">
+                  <span class="input-icon">$</span>
+                  <input 
+                    type="number" 
+                    class="form-input input-with-prefix"
+                    [(ngModel)]="nuevoProducto.precio" 
+                    name="precio"
+                    min="0"
+                    step="0.01"
+                    placeholder="0.00"
+                    required>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-field">
+                <label class="form-label">
+                  <span class="label-text">Descripción</span>
+                  <span class="label-optional">(opcional)</span>
+                </label>
+                <textarea 
+                  class="form-textarea"
+                  [(ngModel)]="nuevoProducto.descripcion" 
+                  name="descripcion"
+                  rows="3"
+                  placeholder="Describe las características principales del producto..."></textarea>
+              </div>
+            </div>
+
+            <!-- Sección de Imágenes -->
+            <div class="form-row">
+              <div class="form-field">
+                <label class="form-label">
+                  <span class="label-text">Imágenes del producto</span>
+                  <span class="label-optional">(opcional - máx. 5)</span>
+                </label>
+                
+                <!-- Opciones de carga -->
+                <div class="image-upload-options">
+                  <!-- Opción 1: URL -->
+                  <div class="url-input-group">
+                    <input 
+                      type="url" 
+                      class="form-input"
+                      [(ngModel)]="nuevaImagenUrl"
+                      name="imagenUrl"
+                      placeholder="https://ejemplo.com/imagen.jpg">
+                    <button 
+                      type="button" 
+                      class="btn-add-image"
+                      (click)="agregarImagen()"
+                      [disabled]="!nuevaImagenUrl.trim() || imagenesPreview.length >= 5">
+                      + Agregar URL
+                    </button>
+                  </div>
+
+                  <!-- Opción 2: Subir desde PC -->
+                  <div class="file-input-group">
+                    <label class="btn-file-upload">
+                      <input 
+                        type="file" 
+                        accept="image/*"
+                        multiple
+                        (change)="onFileSelected($event)"
+                        [disabled]="imagenesPreview.length >= 5"
+                        style="display: none;">
+                      📁 Subir desde PC
+                    </label>
+                  </div>
+                </div>
+
+                
+                <div *ngIf="imagenesPreview.length > 0" class="images-preview">
+                  <div *ngFor="let img of imagenesPreview; let i = index" class="preview-item">
+                    <img [src]="img" [alt]="'Imagen ' + (i + 1)">
+                    <button 
+                      type="button" 
+                      class="btn-remove-image"
+                      (click)="eliminarImagenPreview(i)"
+                      title="Eliminar imagen">
+                      ✕
+                    </button>
+                    <span class="preview-badge" *ngIf="i === 0">Principal</span>
+                  </div>
+                </div>
+
+                <p class="form-hint">
+                  💡 Puedes agregar hasta 5 imágenes. La primera será la imagen principal.
+                </p>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="button" class="btn-secondary" (click)="toggleFormulario()">
+                Cancelar
+              </button>
+              <button type="submit" class="btn-primary" [disabled]="cargando">
+                <span *ngIf="!cargando">Agregar Producto</span>
+                <span *ngIf="cargando">Guardando...</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      
+      <div *ngIf="productos.length === 0 && !cargando" class="empty-state">
+        <div class="empty-icon">📦</div>
+        <h3 class="empty-title">No hay productos disponibles</h3>
+        <p class="empty-text">Comienza agregando tu primer producto al catálogo</p>
+        <button class="btn-primary" (click)="toggleFormulario()">
+          <span class="btn-icon">+</span>
+          Agregar Primer Producto
+        </button>
+      </div>
+
+      
+      <div *ngIf="productos.length > 0 && !cargando" class="products-grid">
+        <article *ngFor="let producto of productos" class="product-card">
+          
+         
+          <div class="product-image">
+            <img 
+              [src]="producto.imagenes[0]" 
+              [alt]="producto.nombre"
+              class="main-image"
+              (error)="$event.target.src='https://via.placeholder.com/400?text=Imagen+No+Disponible'">
+            
+            
+            <div *ngIf="producto.imagenes.length > 1" class="image-thumbnails">
+              <button 
+                *ngFor="let img of producto.imagenes; let i = index"
+                class="thumbnail"
+                [class.active]="i === 0"
+                (click)="cambiarImagenPrincipal(producto, i)">
+                <img [src]="img" [alt]="'Miniatura ' + (i + 1)">
+              </button>
+            </div>
+
+            <div class="product-badge">
+              <span class="badge-discount">-15%</span>
+            </div>
+
+            
+            <div *ngIf="producto.imagenes.length > 1" class="image-count">
+              📷 {{ producto.imagenes.length }}
+            </div>
+          </div>
+
+          
+          <div class="product-body">
+            <div class="product-header">
+              <h3 class="product-title">{{ producto.nombre }}</h3>
+              <span class="product-id">ID: {{ producto.id }}</span>
+            </div>
+
+            <p *ngIf="producto.descripcion" class="product-description">
+              {{ producto.descripcion }}
+            </p>
+
+            
+            <div class="pricing-section">
+              <div class="price-row">
+                <span class="price-label">Precio regular:</span>
+                <span class="price-original">{{ producto.precio | currency:'USD':'symbol':'1.2-2' }}</span>
+              </div>
+              
+              <div class="price-row price-row-featured">
+                <span class="price-label">Con 15% OFF:</span>
+                <span class="price-discount">{{ producto.precio | descuento:15 | currency:'USD':'symbol':'1.2-2' }}</span>
+              </div>
+
+              <div class="price-row">
+                <span class="price-label">Con 25% OFF:</span>
+                <span class="price-best">{{ producto.precio | descuento:25 | currency:'USD':'symbol':'1.2-2' }}</span>
+              </div>
+            </div>
+
+            
+            <div class="product-meta">
+              <div class="meta-item">
+                <span class="meta-icon">📅</span>
+                <span class="meta-text">{{ producto.fechaAlta | date:'dd/MM/yyyy' }}</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-icon">✓</span>
+                <span class="meta-text">En stock</span>
+              </div>
+            </div>
+
+            
+            <div class="product-actions">
+              <button class="btn-cart">
+                <span class="btn-icon">🛒</span>
+                Agregar al carrito
+              </button>
+              <button 
+                class="btn-delete" 
+                (click)="eliminarProducto(producto.id)"
+                [disabled]="cargando"
+                title="Eliminar producto">
+                <span class="btn-icon">🗑️</span>
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+
+    </div>
+  </main>
+
+  
+  <footer class="footer">
+    <div class="footer-content">
+      <p class="footer-text">© 2025 ProductStore - Gestión de Inventario</p>
+      <p class="footer-stats">
+        <span class="stat-highlight">{{ productos.length }}</span> productos en catálogo
+      </p>
+    </div>
+  </footer>
+</div>
